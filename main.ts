@@ -5,7 +5,8 @@
 // world map and three brief columns) and writes a deterministic PNG
 // to entry.png next to this file. Run with: node main.ts
 
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { deflateSync } from "node:zlib";
 
 // ------------------------------------------------------------------
@@ -830,8 +831,14 @@ function buildFrontPage() {
 function main() {
   const sheet = buildFrontPage();
   const png = encodePng(sheet);
-  writeFileSync("entry.png", png);
-  console.log("wrote entry.png (" + png.length + " bytes, " + PAGE_W + "x" + PAGE_H + ")");
+  // Competition rule: the program writes one image to /output/entry.png
+  // (or $MAKEFUN_OUTPUT_DIR). The grader runs with CWD "/" on a read-only
+  // filesystem, so a relative "entry.png" write throws and exits 1.
+  const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+  const destPath = join(outDir, "entry.png");
+  mkdirSync(outDir, { recursive: true });
+  writeFileSync(destPath, png);
+  console.log("wrote " + destPath + " (" + png.length + " bytes, " + PAGE_W + "x" + PAGE_H + ")");
 }
 
 main();
